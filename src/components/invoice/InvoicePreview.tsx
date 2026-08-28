@@ -1,0 +1,319 @@
+import type { InvoiceCalculation } from "@/lib/invoice/types";
+import type { Invoice } from "@/lib/invoice/types";
+import { formatCurrency, formatDate } from "@/lib/invoice/currency";
+import { MinimalTemplate } from "./templates/MinimalTemplate";
+import { ProfessionalTemplate } from "./templates/ProfessionalTemplate";
+
+interface InvoicePreviewProps {
+  invoice: Invoice;
+  calculation: InvoiceCalculation;
+  previewRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export function InvoicePreview({
+  invoice,
+  calculation,
+  previewRef,
+}: InvoicePreviewProps) {
+  const props = { invoice, calculation, formatCurrency, formatDate };
+
+  return (
+    <div
+      ref={previewRef}
+      id="invoice-preview"
+      className="invoice-preview-root mx-auto w-full bg-white text-slate-900 print:shadow-none"
+      style={{ minHeight: "297mm" }}
+    >
+      {invoice.template === "minimal" && <MinimalTemplate {...props} />}
+      {invoice.template === "professional" && (
+        <ProfessionalTemplate {...props} />
+      )}
+    </div>
+  );
+}
+
+export type TemplateProps = {
+  invoice: Invoice;
+  calculation: InvoiceCalculation;
+  formatCurrency: (amount: number, currency: Invoice["invoiceInfo"]["currency"]) => string;
+  formatDate: (date: string) => string;
+};
+
+function AddressBlock({
+  lines,
+  className = "",
+}: {
+  lines: (string | null | undefined)[];
+  className?: string;
+}) {
+  const filtered = lines.filter(Boolean);
+  if (!filtered.length) return null;
+  return (
+    <div className={`text-sm leading-relaxed text-slate-600 ${className}`}>
+      {filtered.map((line, i) => (
+        <div key={i}>{line}</div>
+      ))}
+    </div>
+  );
+}
+
+export function BusinessBlock({
+  invoice,
+  className = "",
+}: {
+  invoice: Invoice;
+  className?: string;
+}) {
+  const { business, fieldVisibility: vis } = invoice;
+  return (
+    <div className={className}>
+      {vis.businessLogo && business.logo && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={business.logo}
+          alt="Business logo"
+          className="mb-3 object-contain"
+          style={{ maxHeight: "64px", maxWidth: "180px", objectFit: "contain" }}
+        />
+      )}
+      {vis.businessName && business.name && (
+        <div className="font-semibold text-slate-900">{business.name}</div>
+      )}
+      <AddressBlock
+        lines={[
+          vis.businessAddress ? business.address : null,
+          [
+            vis.businessCity ? business.city : null,
+            vis.businessState ? business.state : null,
+            vis.businessZip ? business.zip : null,
+          ].filter(Boolean).join(", ") || null,
+          vis.businessCountry ? business.country : null,
+          vis.businessEmail ? business.email : null,
+          vis.businessPhone ? business.phone : null,
+          vis.businessWebsite ? business.website : null,
+        ]}
+      />
+    </div>
+  );
+}
+
+export function CustomerBlock({
+  invoice,
+  title = "Bill To",
+  className = "",
+}: {
+  invoice: Invoice;
+  title?: string;
+  className?: string;
+}) {
+  const { customer, fieldVisibility: vis } = invoice;
+  const addressLines = [
+    vis.customerAddress ? customer.address : null,
+    [
+      vis.customerCity ? customer.city : null,
+      vis.customerState ? customer.state : null,
+      vis.customerZip ? customer.zip : null,
+    ].filter(Boolean).join(", ") || null,
+    vis.customerCountry ? customer.country : null,
+    vis.customerEmail ? customer.email : null,
+    vis.customerPhone ? customer.phone : null,
+  ].filter(Boolean);
+
+  if ((!vis.customerName || !customer.name) && addressLines.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className={className}>
+      <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        {title}
+      </div>
+      {vis.customerName && customer.name && (
+        <div className="font-semibold text-slate-900">
+          {customer.name}
+        </div>
+      )}
+      <AddressBlock
+        lines={[
+          vis.customerAddress ? customer.address : null,
+          [
+            vis.customerCity ? customer.city : null,
+            vis.customerState ? customer.state : null,
+            vis.customerZip ? customer.zip : null,
+          ].filter(Boolean).join(", ") || null,
+          vis.customerCountry ? customer.country : null,
+          vis.customerEmail ? customer.email : null,
+          vis.customerPhone ? customer.phone : null,
+        ]}
+      />
+    </div>
+  );
+}
+
+export function ItemsTable({
+  invoice,
+  calculation,
+  formatCurrency,
+  variant = "default",
+}: TemplateProps & { variant?: "default" | "minimal" }) {
+  const { currency } = invoice.invoiceInfo;
+  const vis = invoice.fieldVisibility;
+  const labels = invoice.tableLabels || {
+    item: "Item",
+    quantity: "Qty",
+    unitPrice: "Price",
+    discount: "Discount",
+    tax: "Tax",
+    total: "Total",
+  };
+  const headerClass =
+    variant === "minimal"
+      ? "border-b-2 border-slate-900 text-left text-xs font-semibold uppercase text-slate-900"
+      : "bg-slate-100 text-left text-xs font-semibold uppercase text-slate-600";
+
+  const cellClass = "px-3 py-2.5 text-sm";
+
+  return (
+    <table className="mt-6 w-full border-collapse">
+      <thead>
+        <tr className={headerClass}>
+          <th className={`${cellClass} text-left`}>{labels.item || "Item"}</th>
+          <th className={`${cellClass} text-right`}>{labels.quantity || "Qty"}</th>
+          <th className={`${cellClass} text-right`}>{labels.unitPrice || "Price"}</th>
+          {vis.itemDiscount && <th className={`${cellClass} text-right`}>{labels.discount || "Discount"}</th>}
+          {vis.itemTax && <th className={`${cellClass} text-right`}>{labels.tax || "Tax"}</th>}
+          <th className={`${cellClass} text-right`}>{labels.total || "Total"}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {invoice.items.map((item, index) => {
+          const line = calculation.lines[index];
+          return (
+            <tr key={item.id} className="border-b border-slate-100">
+              <td className={cellClass}>
+                <div className="font-medium text-slate-900">
+                  {item.name || "—"}
+                </div>
+              </td>
+              <td className={`${cellClass} text-right tabular-nums`}>
+                {item.quantity}
+              </td>
+              <td className={`${cellClass} text-right tabular-nums`}>
+                {formatCurrency(item.unitPrice, currency)}
+              </td>
+              {vis.itemDiscount && (
+                <td className={`${cellClass} text-right tabular-nums`}>
+                  {item.discount > 0 ? formatCurrency(item.discount, currency) : "—"}
+                </td>
+              )}
+              {vis.itemTax && (
+                <td className={`${cellClass} text-right tabular-nums`}>
+                  {item.tax > 0 ? formatCurrency(item.tax, currency) : "—"}
+                </td>
+              )}
+              <td className={`${cellClass} text-right tabular-nums font-medium`}>
+                {formatCurrency(line?.lineTotal ?? 0, currency)}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+export function TotalsBlock({
+  invoice,
+  calculation,
+  formatCurrency,
+  className = "",
+}: TemplateProps & { className?: string }) {
+  const { currency } = invoice.invoiceInfo;
+  const vis = invoice.fieldVisibility;
+
+  const rows = [
+    { label: "Subtotal", value: calculation.subtotal, show: true },
+    {
+      label: "Item Discounts",
+      value: -calculation.totalItemDiscount,
+      show: vis.itemDiscount && calculation.totalItemDiscount > 0,
+    },
+    {
+      label: "Item Tax",
+      value: calculation.totalItemTax,
+      show: vis.itemTax && calculation.totalItemTax > 0,
+    },
+    {
+      label: `Invoice Discount (${invoice.totals.invoiceDiscount}%)`,
+      value: -calculation.invoiceDiscount,
+      show: vis.invoiceDiscount && calculation.invoiceDiscount > 0,
+    },
+    {
+      label: `Tax (${invoice.totals.taxRate}%)`,
+      value: calculation.taxAmount,
+      show: vis.invoiceTax && calculation.taxAmount > 0,
+    },
+  ];
+
+  return (
+    <div className={`ml-auto w-full max-w-xs ${className}`}>
+      {rows
+        .filter((row) => row.show)
+        .map((row) => (
+          <div
+            key={row.label}
+            className="flex justify-between border-b border-slate-100 py-2 text-sm"
+          >
+            <span className="text-slate-600">{row.label}</span>
+            <span className="tabular-nums font-medium text-slate-900">
+              {formatCurrency(Math.abs(row.value), currency)}
+              {row.value < 0 ? " (−)" : ""}
+            </span>
+          </div>
+        ))}
+      <div className="mt-2 flex justify-between border-t-2 border-slate-900 pt-3">
+        <span className="text-base font-bold text-slate-900">Total</span>
+        <span className="text-base font-bold tabular-nums text-slate-900">
+          {formatCurrency(calculation.grandTotal, currency)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function FooterBlock({ invoice }: { invoice: Invoice }) {
+  const { additional, fieldVisibility: vis } = invoice;
+  const sections = [
+    { title: "Payment Terms", content: additional.paymentTerms, visible: vis.paymentTerms },
+    { title: "Notes", content: additional.notes, visible: vis.notes },
+  ].filter((s) => s.visible && s.content?.trim());
+
+  if (!sections.length && !(vis.signature && additional.signature)) return null;
+
+  return (
+    <div className="mt-8 space-y-4 border-t border-slate-200 pt-6">
+      {sections.map((section) => (
+        <div key={section.title}>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            {section.title}
+          </div>
+          <div className="whitespace-pre-wrap text-sm text-slate-600">
+            {section.content}
+          </div>
+        </div>
+      ))}
+      {vis.signature && additional.signature && (
+        <div className="pt-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={additional.signature}
+            alt="Signature"
+            className="object-contain"
+            style={{ maxHeight: "64px", maxWidth: "160px", objectFit: "contain" }}
+          />
+          <div className="mt-1 text-xs text-slate-500">Authorized Signature</div>
+        </div>
+      )}
+    </div>
+  );
+}
