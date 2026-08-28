@@ -262,7 +262,6 @@ export function ItemsForm({
                 <div className="sm:col-span-2 lg:col-span-3">
                   <Input
                     label={labels.item || "Item / Service Name"}
-                    required
                     value={item.name}
                     onChange={(e) => onUpdateItem(item.id, "name", e.target.value)}
                     error={getFieldError(errors, `items.${index}.name`)}

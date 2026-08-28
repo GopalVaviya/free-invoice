@@ -27,17 +27,7 @@ export function validateInvoice(invoice: Invoice): ValidationResult {
     });
   }
 
-  if (invoice.items.length === 0) {
-    errors.push({ field: "items", message: "Add at least one invoice item" });
-  }
-
   invoice.items.forEach((item, index) => {
-    if (isEmpty(item.name)) {
-      errors.push({
-        field: `items.${index}.name`,
-        message: `Item ${index + 1}: name is required`,
-      });
-    }
 
     if (isInvalidNumber(item.quantity)) {
       errors.push({
