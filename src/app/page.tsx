@@ -155,8 +155,8 @@ export default function Home() {
 
       {/* ── Footer ── */}
       <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-[1800px] px-4 py-10 sm:px-6 lg:px-8">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto max-w-[1800px] px-8 py-10 sm:px-12 lg:px-20">
+          <div className="flex flex-col sm:flex-row justify-between gap-16">
             {/* Brand & description */}
             <div>
               <div className="flex items-center gap-2">
@@ -192,22 +192,7 @@ export default function Home() {
               </ul>
             </div>
 
-            {/* Links */}
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Legal</h3>
-              <ul className="mt-3 space-y-2 text-sm text-slate-500">
-                <li>
-                  <a href="/privacy" className="hover:text-indigo-600 transition-colors">
-                    Privacy Policy
-                  </a>
-                </li>
-                <li>
-                  <a href="/terms" className="hover:text-indigo-600 transition-colors">
-                    Terms of Service
-                  </a>
-                </li>
-              </ul>
-            </div>
+
           </div>
 
           <div className="mt-8 border-t border-slate-100 pt-6 text-center text-xs text-slate-400">
