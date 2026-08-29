@@ -29,6 +29,7 @@ export async function generatePdfFromElement(
   // Temporarily set exact A4 width and remove minHeight
   // so html2canvas captures only the actual content height
   element.style.width = "794px";
+  element.style.minWidth = "794px";
   element.style.maxWidth = "794px";
   element.style.minHeight = "auto";
   element.style.overflow = "visible";
@@ -43,6 +44,59 @@ export async function generatePdfFromElement(
       allowTaint: true,
       logging: false,
       backgroundColor: "#ffffff",
+      windowWidth: 1200,
+      width: 794,
+      onclone: (clonedDoc, clonedElement) => {
+        const head = clonedDoc.head || clonedDoc.getElementsByTagName("head")[0];
+        if (head) {
+          // Set base href so relative font, image, and style URLs resolve correctly in about:blank iframe
+          const base = clonedDoc.createElement("base");
+          base.href = window.location.origin + "/";
+          head.prepend(base);
+
+          // Copy all stylesheets and inline styles into a master <style> tag
+          const masterStyle = clonedDoc.createElement("style");
+          let cssRulesText = "";
+
+          // 1. Existing <style> contents
+          document.querySelectorAll("style").forEach((st) => {
+            cssRulesText += (st.textContent || "") + "\n";
+          });
+
+          // 2. CSS rules from document.styleSheets
+          Array.from(document.styleSheets).forEach((sheet) => {
+            try {
+              if (sheet.cssRules) {
+                Array.from(sheet.cssRules).forEach((rule) => {
+                  cssRulesText += rule.cssText + "\n";
+                });
+              }
+            } catch {
+              if (sheet.href) {
+                cssRulesText += `@import url("${sheet.href}");\n`;
+              }
+            }
+          });
+
+          masterStyle.textContent = cssRulesText;
+          head.appendChild(masterStyle);
+        }
+
+        // Ensure cloned element maintains full A4 desktop width and is not constrained
+        clonedElement.style.width = "794px";
+        clonedElement.style.minWidth = "794px";
+        clonedElement.style.maxWidth = "794px";
+        clonedElement.style.overflow = "visible";
+
+        // Remove any container constraints on parent elements
+        let parent = clonedElement.parentElement;
+        while (parent && parent !== clonedDoc.body) {
+          parent.style.overflow = "visible";
+          parent.style.width = "auto";
+          parent.style.maxWidth = "none";
+          parent = parent.parentElement;
+        }
+      },
     });
 
     const imgData = canvas.toDataURL("image/png");

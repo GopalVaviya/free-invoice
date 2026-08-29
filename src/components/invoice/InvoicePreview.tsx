@@ -21,8 +21,13 @@ export function InvoicePreview({
     <div
       ref={previewRef}
       id="invoice-preview"
-      className="invoice-preview-root mx-auto w-full bg-white text-slate-900 print:shadow-none"
-      style={{ minHeight: "297mm" }}
+      className="invoice-preview-root mx-auto bg-white text-slate-900 print:shadow-none"
+      style={{
+        minHeight: "297mm",
+        width: "794px",
+        minWidth: "794px",
+        fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      }}
     >
       {invoice.template === "minimal" && <MinimalTemplate {...props} />}
       {invoice.template === "professional" && (
@@ -60,13 +65,15 @@ function AddressBlock({
 export function BusinessBlock({
   invoice,
   className = "",
+  style,
 }: {
   invoice: Invoice;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   const { business, fieldVisibility: vis } = invoice;
   return (
-    <div className={className}>
+    <div className={className} style={style}>
       {vis.businessLogo && business.logo && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -101,10 +108,12 @@ export function CustomerBlock({
   invoice,
   title = "Bill To",
   className = "",
+  style,
 }: {
   invoice: Invoice;
   title?: string;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   const { customer, fieldVisibility: vis } = invoice;
   const addressLines = [
@@ -124,7 +133,7 @@ export function CustomerBlock({
   }
 
   return (
-    <div className={className}>
+    <div className={className} style={style}>
       <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
         {title}
       </div>
@@ -174,15 +183,15 @@ export function ItemsTable({
   const cellClass = "px-3 py-2.5 text-sm";
 
   return (
-    <table className="mt-6 w-full border-collapse">
+    <table className="mt-6 w-full border-collapse" style={{ width: "100%", borderCollapse: "collapse", marginTop: "24px" }}>
       <thead>
-        <tr className={headerClass}>
-          <th className={`${cellClass} text-left`}>{labels.item || "Item"}</th>
-          <th className={`${cellClass} text-right`}>{labels.quantity || "Qty"}</th>
-          <th className={`${cellClass} text-right`}>{labels.unitPrice || "Price"}</th>
-          {vis.itemDiscount && <th className={`${cellClass} text-right`}>{labels.discount || "Discount"}</th>}
-          {vis.itemTax && <th className={`${cellClass} text-right`}>{labels.tax || "Tax"}</th>}
-          <th className={`${cellClass} text-right`}>{labels.total || "Total"}</th>
+        <tr className={headerClass} style={variant === "minimal" ? { borderBottom: "2px solid #0f172a" } : { backgroundColor: "#f1f5f9" }}>
+          <th className={`${cellClass} text-left`} style={{ padding: "10px 12px", textAlign: "left" }}>{labels.item || "Item"}</th>
+          <th className={`${cellClass} text-right`} style={{ padding: "10px 12px", textAlign: "right" }}>{labels.quantity || "Qty"}</th>
+          <th className={`${cellClass} text-right`} style={{ padding: "10px 12px", textAlign: "right" }}>{labels.unitPrice || "Price"}</th>
+          {vis.itemDiscount && <th className={`${cellClass} text-right`} style={{ padding: "10px 12px", textAlign: "right" }}>{labels.discount || "Discount"}</th>}
+          {vis.itemTax && <th className={`${cellClass} text-right`} style={{ padding: "10px 12px", textAlign: "right" }}>{labels.tax || "Tax"}</th>}
+          <th className={`${cellClass} text-right`} style={{ padding: "10px 12px", textAlign: "right" }}>{labels.total || "Total"}</th>
         </tr>
       </thead>
       <tbody>
@@ -256,24 +265,25 @@ export function TotalsBlock({
   ];
 
   return (
-    <div className={`ml-auto w-full max-w-xs ${className}`}>
+    <div className={`ml-auto w-full max-w-xs ${className}`} style={{ marginLeft: "auto", width: "100%", maxWidth: "20rem" }}>
       {rows
         .filter((row) => row.show)
         .map((row) => (
           <div
             key={row.label}
             className="flex justify-between border-b border-slate-100 py-2 text-sm"
+            style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #f1f5f9", padding: "8px 0" }}
           >
-            <span className="text-slate-600">{row.label}</span>
-            <span className="tabular-nums font-medium text-slate-900">
+            <span className="text-slate-600" style={{ color: "#475569" }}>{row.label}</span>
+            <span className="tabular-nums font-medium text-slate-900" style={{ fontWeight: 500, color: "#0f172a" }}>
               {formatCurrency(Math.abs(row.value), currency)}
               {row.value < 0 ? " (−)" : ""}
             </span>
           </div>
         ))}
-      <div className="mt-2 flex justify-between border-t-2 border-slate-900 pt-3">
-        <span className="text-base font-bold text-slate-900">Total</span>
-        <span className="text-base font-bold tabular-nums text-slate-900">
+      <div className="mt-2 flex justify-between border-t-2 border-slate-900 pt-3" style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #0f172a", paddingTop: "12px", marginTop: "8px" }}>
+        <span className="text-base font-bold text-slate-900" style={{ fontWeight: 700, color: "#0f172a", fontSize: "1rem" }}>Total</span>
+        <span className="text-base font-bold tabular-nums text-slate-900" style={{ fontWeight: 700, color: "#0f172a", fontSize: "1rem" }}>
           {formatCurrency(calculation.grandTotal, currency)}
         </span>
       </div>

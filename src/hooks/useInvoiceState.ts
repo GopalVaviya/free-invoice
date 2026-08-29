@@ -6,6 +6,7 @@ import {
   clearStoredInvoice,
   createDefaultInvoice,
   createEmptyItem,
+  generateId,
   loadInvoice,
   saveInvoice,
 } from "@/lib/invoice/defaults";
@@ -152,7 +153,7 @@ export function useInvoiceState() {
     setInvoice((prev) => {
       const source = prev.items.find((item) => item.id === id);
       if (!source) return prev;
-      const copy: InvoiceItem = { ...source, id: crypto.randomUUID() };
+      const copy: InvoiceItem = { ...source, id: generateId() };
       const index = prev.items.findIndex((item) => item.id === id);
       const items = [...prev.items];
       items.splice(index + 1, 0, copy);

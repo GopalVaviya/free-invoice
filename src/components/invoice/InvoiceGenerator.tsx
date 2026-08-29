@@ -59,9 +59,20 @@ export function InvoiceGenerator() {
     setPdfError(null);
     setPdfLoading(true);
 
+    // On mobile, if the user is on the "form" tab, the preview is hidden (display: none).
+    // html2canvas requires the element to be visible to calculate layout and render.
+    const isHiddenOnMobile = previewRef.current ? previewRef.current.offsetHeight === 0 : false;
+
     try {
+      if (isHiddenOnMobile) {
+        setMobileTab("preview");
+        // Give React and browser time to render the preview in the DOM
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+
       const element = previewRef.current;
       if (!element) throw new Error("Preview not ready");
+
       const titlePrefix = (invoice.invoiceInfo.invoiceTitle || "invoice").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || "invoice";
       const filename = `${titlePrefix}-${invoice.invoiceInfo.invoiceNumber.replace(/[^a-zA-Z0-9-_]/g, "-")}.pdf`;
       await generatePdfFromElement(element, filename);
@@ -69,6 +80,9 @@ export function InvoiceGenerator() {
       console.error("PDF generation failed:", err);
       setPdfError("We couldn't generate your invoice. Please try again.");
     } finally {
+      if (isHiddenOnMobile) {
+        setMobileTab("form");
+      }
       setPdfLoading(false);
     }
   }, [invoice]);
