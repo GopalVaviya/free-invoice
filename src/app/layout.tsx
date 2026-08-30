@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const BASE_URL = "https://free-invoice.com";
+const BASE_URL = "https://freeinvoice.fun";
 
 export const viewport: Viewport = {
   themeColor: "#4f46e5",
@@ -83,6 +83,9 @@ export const metadata: Metadata = {
   category: "Business",
   creator: "Free Invoice",
   publisher: "Free Invoice",
+  verification: {
+    google: "17d9078b7b122918",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -33,6 +33,7 @@ export async function generatePdfFromElement(
   element.style.maxWidth = "794px";
   element.style.minHeight = "auto";
   element.style.overflow = "visible";
+  element.style.transform = "none";
 
   // Small delay for style recalculation
   await new Promise((r) => setTimeout(r, 50));

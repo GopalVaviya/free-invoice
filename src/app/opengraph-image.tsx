@@ -130,7 +130,7 @@ export default function OgImage() {
             fontWeight: 500,
           }}
         >
-          free-invoice.com
+          freeinvoice.fun
         </p>
       </div>
     ),

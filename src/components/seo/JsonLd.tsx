@@ -1,8 +1,9 @@
-const BASE_URL = "https://free-invoice.com";
+const BASE_URL = "https://freeinvoice.fun";
 
 const webApplicationSchema = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
+  "@id": `${BASE_URL}/#webapp`,
   name: "Free Invoice Generator",
   url: BASE_URL,
   description:
@@ -10,6 +11,11 @@ const webApplicationSchema = {
   applicationCategory: "BusinessApplication",
   operatingSystem: "All",
   browserRequirements: "Requires a modern web browser",
+  inLanguage: "en-US",
+  isPartOf: {
+    "@type": "WebSite",
+    "@id": `${BASE_URL}/#website`,
+  },
   offers: {
     "@type": "Offer",
     price: "0",
@@ -28,6 +34,7 @@ const webApplicationSchema = {
 const faqSchema = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "@id": `${BASE_URL}/#faq`,
   mainEntity: [
     {
       "@type": "Question",
@@ -80,13 +87,66 @@ const faqSchema = {
   ],
 };
 
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${BASE_URL}/#website`,
+  name: "Free Invoice Generator",
+  url: BASE_URL,
+  inLanguage: "en-US",
+  description:
+    "Create and download professional PDF invoices online for free with no signup required.",
+};
+
+const howToSchema = {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "@id": `${BASE_URL}/#howto`,
+  name: "How to Create a Free Invoice Online",
+  inLanguage: "en-US",
+  description:
+    "A step-by-step guide to generating and downloading a professional PDF invoice using Free Invoice Generator.",
+  step: [
+    {
+      "@type": "HowToStep",
+      position: 1,
+      name: "Fill in Your Details",
+      text: "Enter your business name, contact info, client details, invoice number, and date.",
+    },
+    {
+      "@type": "HowToStep",
+      position: 2,
+      name: "Add Line Items & Tax",
+      text: "Add items or billable services with quantities, rates, and applicable tax rates. Subtotals and totals calculate automatically.",
+    },
+    {
+      "@type": "HowToStep",
+      position: 3,
+      name: "Download Your PDF",
+      text: "Choose your preferred template design, preview the invoice, and download the print-ready PDF file instantly.",
+    },
+  ],
+};
+
 export function JsonLd() {
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteSchema),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
           __html: JSON.stringify(webApplicationSchema),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(howToSchema),
         }}
       />
       <script

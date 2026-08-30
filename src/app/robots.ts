@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
       },
     ],
-    sitemap: "https://free-invoice.com/sitemap.xml",
+    sitemap: "https://freeinvoice.fun/sitemap.xml",
   };
 }

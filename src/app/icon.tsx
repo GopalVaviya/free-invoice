@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const size = { width: 32, height: 32 };
+export const size = { width: 48, height: 48 };
 export const contentType = "image/png";
 
 export default function Icon() {
@@ -14,16 +14,16 @@ export default function Icon() {
           alignItems: "center",
           justifyContent: "center",
           background: "linear-gradient(135deg, #4f46e5, #6366f1)",
-          borderRadius: 8,
+          borderRadius: 12,
           fontFamily: "system-ui, sans-serif",
         }}
       >
         <span
           style={{
-            fontSize: 17,
+            fontSize: 24,
             fontWeight: 800,
             color: "white",
-            letterSpacing: "-0.5px",
+            letterSpacing: "-0.8px",
             lineHeight: 1,
           }}
         >

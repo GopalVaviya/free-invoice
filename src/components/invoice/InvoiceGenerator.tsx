@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 
 import { AdditionalForm } from "@/components/invoice/forms/AdditionalForm";
@@ -40,6 +40,9 @@ export function InvoiceGenerator() {
   } = useInvoiceState();
 
   const previewRef = useRef<HTMLDivElement>(null);
+  const previewContainerRef = useRef<HTMLDivElement>(null);
+  const [previewScale, setPreviewScale] = useState(1);
+  const [previewHeight, setPreviewHeight] = useState(1123);
   const [mobileTab, setMobileTab] = useState<MobileTab>("form");
   const [validationErrors, setValidationErrors] = useState<
     ReturnType<typeof validateInvoice>["errors"]
@@ -47,6 +50,35 @@ export function InvoiceGenerator() {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  useEffect(() => {
+    const container = previewContainerRef.current;
+    if (!container) return;
+
+    const updateScale = () => {
+      const containerWidth = container.clientWidth;
+      if (!containerWidth) return;
+      const scale = Math.min(1, containerWidth / 794);
+      setPreviewScale(scale);
+
+      if (previewRef.current) {
+        setPreviewHeight(previewRef.current.offsetHeight || 1123);
+      }
+    };
+
+    updateScale();
+
+    const observer = new ResizeObserver(() => {
+      updateScale();
+    });
+
+    observer.observe(container);
+    if (previewRef.current) {
+      observer.observe(previewRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [invoice, mobileTab]);
 
   const handleDownloadPdf = useCallback(async () => {
     const result = validateInvoice(invoice);
@@ -288,16 +320,46 @@ export function InvoiceGenerator() {
                 <h2 className="text-base font-semibold text-slate-900">
                   Live Preview
                 </h2>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                  A4
-                </span>
+                <div className="flex items-center gap-2">
+                  {previewScale < 1 && (
+                    <span className="text-xs text-slate-400">
+                      {Math.round(previewScale * 100)}%
+                    </span>
+                  )}
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                    A4
+                  </span>
+                </div>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-                <InvoicePreview
-                  invoice={invoice}
-                  calculation={calculation}
-                  previewRef={previewRef}
-                />
+              <div
+                ref={previewContainerRef}
+                className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+              >
+                <div
+                  className="mx-auto"
+                  style={{
+                    width: previewScale < 1 ? `${794 * previewScale}px` : "794px",
+                    height: `${previewHeight * previewScale}px`,
+                    position: "relative",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "794px",
+                      transform: previewScale < 1 ? `scale(${previewScale})` : "none",
+                      transformOrigin: "top left",
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                    }}
+                  >
+                    <InvoicePreview
+                      invoice={invoice}
+                      calculation={calculation}
+                      previewRef={previewRef}
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Mobile download button */}
