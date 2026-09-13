@@ -7,10 +7,18 @@ import {
   createDefaultInvoice,
   createEmptyItem,
   generateId,
+  loadCustomTemplate,
   loadInvoice,
   saveInvoice,
 } from "@/lib/invoice/defaults";
-import type { FieldVisibility, Invoice, InvoiceItem, InvoiceTemplate, TableLabels } from "@/lib/invoice/types";
+import type {
+  CustomTemplateConfig,
+  FieldVisibility,
+  Invoice,
+  InvoiceItem,
+  InvoiceTemplate,
+  TableLabels,
+} from "@/lib/invoice/types";
 
 function getInitialInvoice(): Invoice {
   if (typeof window === "undefined") return createDefaultInvoice();
@@ -87,7 +95,20 @@ export function useInvoiceState() {
   );
 
   const setTemplate = useCallback((template: InvoiceTemplate) => {
-    setInvoice((prev) => ({ ...prev, template }));
+    setInvoice((prev) => {
+      const customConfig =
+        template === "custom"
+          ? prev.customConfig || loadCustomTemplate() || undefined
+          : prev.customConfig;
+      return { ...prev, template, customConfig };
+    });
+  }, []);
+
+  const setCustomConfig = useCallback((config: CustomTemplateConfig) => {
+    setInvoice((prev) => ({
+      ...prev,
+      customConfig: config,
+    }));
   }, []);
 
   const toggleFieldVisibility = useCallback(
@@ -180,6 +201,7 @@ export function useInvoiceState() {
     updateTotals,
     updateAdditional,
     setTemplate,
+    setCustomConfig,
     toggleFieldVisibility,
     updateTableLabel,
     setTableLabels,

@@ -1,4 +1,72 @@
-export type InvoiceTemplate = "minimal" | "professional";
+export type InvoiceTemplate =
+  | "minimal"
+  | "professional"
+  | "corporate"
+  | "creative"
+  | "classic"
+  | "custom";
+
+export type TextAlignment = "left" | "center" | "right";
+
+export interface TemplateTextBlock {
+  id: string;
+  label: string; // e.g., "Invoice Title", "Business Name", "Custom Note"
+  content: string; // User-entered text or template variable placeholder
+  alignment: TextAlignment;
+  fontSize: number; // px
+  fontWeight: "normal" | "medium" | "bold";
+  color?: string; // hex color e.g. "#1e293b"
+}
+
+export interface TemplateTableBlock {
+  id: string;
+  alignment: TextAlignment;
+  columns: string[]; // ["Item", "Qty", "Price", "Total"]
+}
+
+export type TemplateElementType = "textbox" | "image" | "table" | "subtotal";
+
+export interface TemplateElement {
+  id: string;
+  type: TemplateElementType;
+  alignment: TextAlignment;
+  // Textbox fields:
+  label?: string;
+  content?: string;
+  fontSize?: number;
+  fontWeight?: "normal" | "medium" | "bold";
+  color?: string;
+  // Image fields:
+  imageUrl?: string | null;
+  width?: number;
+  height?: number;
+  // Table fields:
+  columns?: string[];
+  tableTitle?: string;
+  items?: InvoiceItem[];
+  tableLabels?: TableLabels;
+  fieldVisibility?: {
+    itemTax?: boolean;
+    itemDiscount?: boolean;
+  };
+}
+
+export interface CustomTemplateConfig {
+  id: string;
+  name: string;
+  width: number; // mm (e.g., 210 for A4)
+  height: number; // mm (e.g., 297 for A4)
+  backgroundImage: string | null; // data URL or image url
+  backgroundColor: string; // default "#ffffff"
+  textColor: string; // default "#0f172a"
+  accentColor: string; // default "#4f46e5"
+  pdfFilename?: string; // custom download PDF file name
+  elements: TemplateElement[];
+  textBlocks: TemplateTextBlock[];
+  tableBlocks: TemplateTableBlock[];
+  createdAt: string;
+  updatedAt: string;
+}
 
 /** Any valid ISO 4217 currency code (e.g. "USD", "EUR", "INR") */
 export type CurrencyCode = string;
@@ -104,6 +172,7 @@ export interface Invoice {
   template: InvoiceTemplate;
   fieldVisibility: FieldVisibility;
   tableLabels: TableLabels;
+  customConfig?: CustomTemplateConfig;
 }
 
 export interface LineCalculation {

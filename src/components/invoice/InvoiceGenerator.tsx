@@ -55,10 +55,15 @@ export function InvoiceGenerator() {
     const container = previewContainerRef.current;
     if (!container) return;
 
+    const baseWidth =
+      invoice.template === "custom" && invoice.customConfig
+        ? Math.round(invoice.customConfig.width * 3.7795)
+        : 794;
+
     const updateScale = () => {
       const containerWidth = container.clientWidth;
       if (!containerWidth) return;
-      const scale = Math.min(1, containerWidth / 794);
+      const scale = Math.min(1, containerWidth / baseWidth);
       setPreviewScale(scale);
 
       if (previewRef.current) {
@@ -105,9 +110,21 @@ export function InvoiceGenerator() {
       const element = previewRef.current;
       if (!element) throw new Error("Preview not ready");
 
-      const titlePrefix = (invoice.invoiceInfo.invoiceTitle || "invoice").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || "invoice";
-      const filename = `${titlePrefix}-${invoice.invoiceInfo.invoiceNumber.replace(/[^a-zA-Z0-9-_]/g, "-")}.pdf`;
-      await generatePdfFromElement(element, filename);
+      const customName =
+        invoice.template === "custom" && invoice.customConfig?.pdfFilename?.trim();
+      let filename: string;
+      if (customName) {
+        const clean = customName.replace(/\.pdf$/i, "").replace(/[^a-zA-Z0-9-_ ]/g, "").trim();
+        filename = `${clean || "invoice"}.pdf`;
+      } else {
+        const titlePrefix = (invoice.invoiceInfo.invoiceTitle || "invoice").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || "invoice";
+        filename = `${titlePrefix}-${invoice.invoiceInfo.invoiceNumber.replace(/[^a-zA-Z0-9-_]/g, "-")}.pdf`;
+      }
+      const customDim =
+        invoice.template === "custom" && invoice.customConfig
+          ? { width: invoice.customConfig.width, height: invoice.customConfig.height }
+          : undefined;
+      await generatePdfFromElement(element, filename, customDim);
     } catch (err) {
       console.error("PDF generation failed:", err);
       setPdfError("We couldn't generate your invoice. Please try again.");
@@ -338,14 +355,29 @@ export function InvoiceGenerator() {
                 <div
                   className="mx-auto"
                   style={{
-                    width: previewScale < 1 ? `${794 * previewScale}px` : "794px",
+                    width:
+                      previewScale < 1
+                        ? `${
+                            (invoice.template === "custom" && invoice.customConfig
+                              ? Math.round(invoice.customConfig.width * 3.7795)
+                              : 794) * previewScale
+                          }px`
+                        : `${
+                            invoice.template === "custom" && invoice.customConfig
+                              ? Math.round(invoice.customConfig.width * 3.7795)
+                              : 794
+                          }px`,
                     height: `${previewHeight * previewScale}px`,
                     position: "relative",
                   }}
                 >
                   <div
                     style={{
-                      width: "794px",
+                      width: `${
+                        invoice.template === "custom" && invoice.customConfig
+                          ? Math.round(invoice.customConfig.width * 3.7795)
+                          : 794
+                      }px`,
                       transform: previewScale < 1 ? `scale(${previewScale})` : "none",
                       transformOrigin: "top left",
                       position: "absolute",

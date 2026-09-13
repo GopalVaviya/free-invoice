@@ -7,12 +7,12 @@ export default function Home() {
     <>
       {/* ── Header / Navigation ── */}
       <nav aria-label="Main navigation" className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1800px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+        <div className="mx-auto flex max-w-[1800px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
               <svg
-                width="20"
-                height="20"
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
@@ -26,34 +26,28 @@ export default function Home() {
                 />
               </svg>
             </div>
-            <div>
-              <Link href="/" className="block">
-                <span className="text-lg font-bold text-slate-900 sm:text-xl">
-                  Free Invoice Generator
-                </span>
-              </Link>
-              <p className="hidden text-sm text-slate-500 sm:block">
-                Create professional invoices — free, no signup
-              </p>
-            </div>
-          </div>
-          <div className="hidden items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-            100% Free · No Login
-          </div>
+            <span className="text-lg font-bold text-slate-900">
+              Free Invoice Generator
+            </span>
+          </Link>
+
+          <Link
+            href="/invoice-template-builder"
+            className="text-xs sm:text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors"
+          >
+            Custom Template Builder
+          </Link>
         </div>
       </nav>
 
-      {/* ── Hero Intro ── */}
-      <section aria-label="Introduction" className="bg-slate-50">
-        <div className="mx-auto max-w-[1800px] px-4 pt-8 pb-3 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+      {/* ── Hero / Title ── */}
+      <section aria-label="Introduction" className="bg-slate-50 pt-6 pb-2 text-center">
+        <div className="mx-auto max-w-[1800px] px-4 sm:px-6 lg:px-8">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Free Online Invoice Generator
           </h1>
-          <p className="mx-auto mt-3 max-w-3xl text-base text-slate-600 sm:text-lg">
-            Generate professional PDF invoices in seconds — completely free, no account required.
-            Choose a template, fill in your details, add line items with automatic tax calculations,
-            and download a polished invoice ready to send to your clients.
+          <p className="mt-1 text-sm text-slate-500">
+            Create, download, and print professional PDF invoices instantly — free, no signup required.
           </p>
         </div>
       </section>
@@ -296,6 +290,11 @@ export default function Home() {
                 <li>
                   <Link href="/" className="hover:text-indigo-600 transition-colors">
                     Invoice Maker
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/invoice-template-builder" className="hover:text-indigo-600 transition-colors">
+                    Custom Template Builder
                   </Link>
                 </li>
                 <li>

@@ -1,11 +1,17 @@
 export async function generatePdfFromElement(
   element: HTMLElement,
   filename: string,
+  customDimensions?: { width: number; height: number },
 ): Promise<void> {
   const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
     import("html2canvas-pro"),
     import("jspdf"),
   ]);
+
+  const customWidthMm = customDimensions?.width && customDimensions.width > 50 ? customDimensions.width : 210;
+  const customHeightMm = customDimensions?.height && customDimensions.height > 50 ? customDimensions.height : 297;
+  const targetWidthPx = Math.round(customWidthMm * 3.7795);
+  const targetHeightPx = Math.round(customHeightMm * 3.7795);
 
   // Wait for all images inside the element to finish loading
   const images = element.querySelectorAll("img");
@@ -23,30 +29,38 @@ export async function generatePdfFromElement(
     ),
   );
 
-  // Save the original styles so we can restore them after capture
-  const originalStyle = element.style.cssText;
+  // Create a hidden container to hold a clone of the element.
+  // This prevents the visible "zoom in / zoom out" flicker on the live UI.
+  const cloneContainer = document.createElement("div");
+  cloneContainer.style.position = "fixed";
+  cloneContainer.style.left = "0px";
+  cloneContainer.style.top = "0px";
+  cloneContainer.style.zIndex = "-999999";
+  cloneContainer.style.pointerEvents = "none";
+  
+  const elementClone = element.cloneNode(true) as HTMLElement;
+  cloneContainer.appendChild(elementClone);
+  document.body.appendChild(cloneContainer);
 
-  // Temporarily set exact A4 width and remove minHeight
-  // so html2canvas captures only the actual content height
-  element.style.width = "794px";
-  element.style.minWidth = "794px";
-  element.style.maxWidth = "794px";
-  element.style.minHeight = "auto";
-  element.style.overflow = "visible";
-  element.style.transform = "none";
+  // Ensure the clone matches exact target page dimensions without margin or transform
+  elementClone.style.width = `${targetWidthPx}px`;
+  elementClone.style.minWidth = `${targetWidthPx}px`;
+  elementClone.style.maxWidth = `${targetWidthPx}px`;
+  elementClone.style.minHeight = `${targetHeightPx}px`;
+  elementClone.style.margin = "0";
+  elementClone.style.overflow = "visible";
+  elementClone.style.transform = "none";
 
   // Small delay for style recalculation
   await new Promise((r) => setTimeout(r, 50));
 
   try {
-    const canvas = await html2canvas(element, {
+    const canvas = await html2canvas(elementClone, {
       scale: 2,
       useCORS: true,
-      allowTaint: true,
+      allowTaint: false,
       logging: false,
-      backgroundColor: "#ffffff",
-      windowWidth: 1200,
-      width: 794,
+      backgroundColor: element.style.backgroundColor || "#ffffff",
       onclone: (clonedDoc, clonedElement) => {
         const head = clonedDoc.head || clonedDoc.getElementsByTagName("head")[0];
         if (head) {
@@ -79,64 +93,89 @@ export async function generatePdfFromElement(
             }
           });
 
-          masterStyle.textContent = cssRulesText;
+          masterStyle.textContent =
+            cssRulesText +
+            `\n tr, thead, .break-inside-avoid, [data-pdf-avoid-break] { break-inside: avoid !important; page-break-inside: avoid !important; }\n`;
           head.appendChild(masterStyle);
         }
 
-        // Ensure cloned element maintains full A4 desktop width and is not constrained
-        clonedElement.style.width = "794px";
-        clonedElement.style.minWidth = "794px";
-        clonedElement.style.maxWidth = "794px";
-        clonedElement.style.overflow = "visible";
+        // Reset document margins
+        clonedDoc.documentElement.style.margin = "0";
+        clonedDoc.documentElement.style.padding = "0";
+        clonedDoc.documentElement.style.width = `${targetWidthPx}px`;
 
-        // Remove any container constraints on parent elements
+        clonedDoc.body.style.margin = "0";
+        clonedDoc.body.style.padding = "0";
+        clonedDoc.body.style.width = `${targetWidthPx}px`;
+
+        // Ensure cloned element and all its parent containers have zero margins and no transform constraints
         let parent = clonedElement.parentElement;
         while (parent && parent !== clonedDoc.body) {
           parent.style.overflow = "visible";
-          parent.style.width = "auto";
+          parent.style.width = `${targetWidthPx}px`;
+          parent.style.minWidth = `${targetWidthPx}px`;
           parent.style.maxWidth = "none";
+          parent.style.transform = "none";
+          parent.style.margin = "0";
+          parent.style.padding = "0";
           parent = parent.parentElement;
         }
+
+        clonedElement.style.width = `${targetWidthPx}px`;
+        clonedElement.style.minWidth = `${targetWidthPx}px`;
+        clonedElement.style.maxWidth = `${targetWidthPx}px`;
+        clonedElement.style.minHeight = `${targetHeightPx}px`;
+        clonedElement.style.transform = "none";
+        clonedElement.style.margin = "0";
+        clonedElement.style.overflow = "visible";
       },
     });
 
-    const imgData = canvas.toDataURL("image/png");
+    let imgData = canvas.toDataURL("image/png");
+    let imgFormat = "PNG";
+    if (!imgData || imgData === "data:," || !imgData.startsWith("data:image/png")) {
+      imgData = canvas.toDataURL("image/jpeg", 0.98);
+      imgFormat = "JPEG";
+    }
+
     const pdf = new jsPDF({
-      orientation: "portrait",
+      orientation: customWidthMm > customHeightMm ? "landscape" : "portrait",
       unit: "mm",
-      format: "a4",
+      format: [customWidthMm, customHeightMm],
     });
 
-    const pageWidth = pdf.internal.pageSize.getWidth();   // 210mm
-    const pageHeight = pdf.internal.pageSize.getHeight();  // 297mm
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
     const imgWidth = pageWidth;
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
     // If the content fits within one page (with 5% tolerance for rounding),
-    // scale it to exactly one page to avoid a near-empty second page
+    // scale it to fill the page height so background covers the entire page
     if (imgHeight <= pageHeight * 1.05) {
-      const fitHeight = Math.min(imgHeight, pageHeight);
-      pdf.addImage(imgData, "PNG", 0, 0, imgWidth, fitHeight);
+      const fitHeight = Math.max(pageHeight, imgHeight);
+      pdf.addImage(imgData, imgFormat, 0, 0, imgWidth, fitHeight);
     } else {
       // Content genuinely needs multiple pages
       let heightLeft = imgHeight;
       let position = 0;
 
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      pdf.addImage(imgData, imgFormat, 0, position, imgWidth, imgHeight);
       heightLeft -= pageHeight;
 
       while (heightLeft > 0) {
         position = heightLeft - imgHeight;
         pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        pdf.addImage(imgData, imgFormat, 0, position, imgWidth, imgHeight);
         heightLeft -= pageHeight;
       }
     }
 
     pdf.save(filename);
   } finally {
-    // Restore original styles
-    element.style.cssText = originalStyle;
+    // Clean up the cloned container
+    if (cloneContainer.parentNode) {
+      cloneContainer.parentNode.removeChild(cloneContainer);
+    }
   }
 }
 

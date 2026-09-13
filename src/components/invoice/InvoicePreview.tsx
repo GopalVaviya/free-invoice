@@ -3,6 +3,10 @@ import type { Invoice } from "@/lib/invoice/types";
 import { formatCurrency, formatDate } from "@/lib/invoice/currency";
 import { MinimalTemplate } from "./templates/MinimalTemplate";
 import { ProfessionalTemplate } from "./templates/ProfessionalTemplate";
+import { CorporateTemplate } from "./templates/CorporateTemplate";
+import { CreativeTemplate } from "./templates/CreativeTemplate";
+import { ClassicTemplate } from "./templates/ClassicTemplate";
+import { CustomTemplate } from "./templates/CustomTemplate";
 
 interface InvoicePreviewProps {
   invoice: Invoice;
@@ -17,15 +21,21 @@ export function InvoicePreview({
 }: InvoicePreviewProps) {
   const props = { invoice, calculation, formatCurrency, formatDate };
 
+  const isCustom = invoice.template === "custom" && invoice.customConfig;
+  const targetWidthPx = isCustom ? Math.round(invoice.customConfig!.width * 3.7795) : 794;
+  const targetMinHeight = isCustom ? `${Math.round(invoice.customConfig!.height * 3.7795)}px` : "297mm";
+  const customBg = isCustom ? (invoice.customConfig!.backgroundColor || "#ffffff") : "#ffffff";
+
   return (
     <div
       ref={previewRef}
       id="invoice-preview"
-      className="invoice-preview-root mx-auto bg-white text-slate-900 print:shadow-none"
+      className="invoice-preview-root mx-auto text-slate-900 print:shadow-none"
       style={{
-        minHeight: "297mm",
-        width: "794px",
-        minWidth: "794px",
+        backgroundColor: customBg,
+        minHeight: targetMinHeight,
+        width: `${targetWidthPx}px`,
+        minWidth: `${targetWidthPx}px`,
         fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
       }}
     >
@@ -33,6 +43,10 @@ export function InvoicePreview({
       {invoice.template === "professional" && (
         <ProfessionalTemplate {...props} />
       )}
+      {invoice.template === "corporate" && <CorporateTemplate {...props} />}
+      {invoice.template === "creative" && <CreativeTemplate {...props} />}
+      {invoice.template === "classic" && <ClassicTemplate {...props} />}
+      {invoice.template === "custom" && <CustomTemplate {...props} />}
     </div>
   );
 }
@@ -198,7 +212,11 @@ export function ItemsTable({
         {invoice.items.map((item, index) => {
           const line = calculation.lines[index];
           return (
-            <tr key={item.id} className="border-b border-slate-100">
+            <tr
+              key={`${item.id}-${index}`}
+              className="border-b border-slate-100 break-inside-avoid"
+              style={{ breakInside: "avoid", pageBreakInside: "avoid" }}
+            >
               <td className={cellClass}>
                 <div className="font-medium text-slate-900">
                   {item.name || "—"}
@@ -236,7 +254,8 @@ export function TotalsBlock({
   calculation,
   formatCurrency,
   className = "",
-}: TemplateProps & { className?: string }) {
+  style,
+}: TemplateProps & { className?: string; style?: React.CSSProperties }) {
   const { currency } = invoice.invoiceInfo;
   const vis = invoice.fieldVisibility;
 
@@ -255,17 +274,27 @@ export function TotalsBlock({
     {
       label: `Invoice Discount (${invoice.totals.invoiceDiscount}%)`,
       value: -calculation.invoiceDiscount,
-      show: vis.invoiceDiscount && calculation.invoiceDiscount > 0,
+      show: vis.invoiceDiscount && (calculation.invoiceDiscount > 0 || invoice.totals.invoiceDiscount > 0),
     },
     {
       label: `Tax (${invoice.totals.taxRate}%)`,
       value: calculation.taxAmount,
-      show: vis.invoiceTax && calculation.taxAmount > 0,
+      show: vis.invoiceTax && (calculation.taxAmount > 0 || invoice.totals.taxRate > 0),
     },
   ];
 
   return (
-    <div className={`ml-auto w-full max-w-xs ${className}`} style={{ marginLeft: "auto", width: "100%", maxWidth: "20rem" }}>
+    <div
+      className={`ml-auto w-full max-w-xs break-inside-avoid ${className}`}
+      style={{
+        marginLeft: "auto",
+        width: "100%",
+        maxWidth: "20rem",
+        breakInside: "avoid",
+        pageBreakInside: "avoid",
+        ...style,
+      }}
+    >
       {rows
         .filter((row) => row.show)
         .map((row) => (
